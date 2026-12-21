@@ -1,0 +1,227 @@
+-- DILA HUB | ILLEGAL SOCCER - Tema Sama Kayak Foto
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local player = Players.LocalPlayer
+local F = {Dribble=false, Kiper=false, Tangkap=false, Salto=false, Stamina=false}
+local catching, saltoCD, evadeCD = false, false, false
+local lastHadBall, cachedBall = 0, nil
+
+local function getChar()
+	local c = player.Character
+	if not c then return nil end
+	return c, c:FindFirstChildOfClass("Humanoid"), c:FindFirstChild("HumanoidRootPart")
+end
+local function getBall()
+	if cachedBall and cachedBall.Parent then return cachedBall end
+	cachedBall = nil
+	for _,v in ipairs(workspace:GetDescendants()) do
+		if v:IsA("BasePart") and (v.Name:lower():find("ball") or v.Name:lower():find("bola")) then
+			cachedBall = v return v
+		end
+	end
+end
+
+local parentGui = (gethui and gethui()) or player:WaitForChild("PlayerGui")
+if parentGui:FindFirstChild("DilaHub") then parentGui.DilaHub:Destroy() end
+local gui = Instance.new("ScreenGui", parentGui)
+gui.Name, gui.ResetOnSpawn = "DilaHub", false
+
+-- FRAME UTAMA: hitam galaxy, garis putih nyala
+local frame = Instance.new("Frame", gui)
+frame.Size, frame.Position = UDim2.new(0,560,0,360), UDim2.new(0.5,-280,0.5,-180)
+frame.BackgroundColor3 = Color3.fromRGB(3,4,10)
+frame.ClipsDescendants = true
+frame.Active, frame.Draggable = true, true
+Instance.new("UICorner", frame).CornerRadius = UDim.new(0,18)
+local st = Instance.new("UIStroke", frame)
+st.Color, st.Thickness = Color3.fromRGB(220,235,255), 2
+local grad = Instance.new("UIGradient", frame)
+grad.Color = ColorSequence.new(Color3.fromRGB(2,2,8), Color3.fromRGB(10,14,35))
+grad.Rotation = 45
+
+-- BINTANG-BINTANG
+math.randomseed(123)
+for i=1,70 do
+	local s = Instance.new("Frame", frame)
+	local sz = math.random(1,3)
+	s.Size = UDim2.new(0,sz,0,sz)
+	s.Position = UDim2.new(math.random(),0,math.random(),0)
+	s.BackgroundColor3 = Color3.new(1,1,1)
+	s.BackgroundTransparency = math.random(20,70)/100
+	s.BorderSizePixel = 0
+	Instance.new("UICorner", s).CornerRadius = UDim.new(1,0)
+end
+
+-- KIRI: mahkota, planet, cincin
+local crown = Instance.new("TextLabel", frame)
+crown.Size, crown.Position, crown.BackgroundTransparency = UDim2.new(0,160,0,50), UDim2.new(0,10,0,18), 1
+crown.Text, crown.TextSize = "👑", 42
+
+local planet = Instance.new("Frame", frame)
+planet.Size, planet.Position = UDim2.new(0,125,0,125), UDim2.new(0,28,0,88)
+planet.BackgroundColor3 = Color3.fromRGB(70,110,200)
+planet.BorderSizePixel = 0
+Instance.new("UICorner", planet).CornerRadius = UDim.new(1,0)
+local pg = Instance.new("UIGradient", planet)
+pg.Color = ColorSequence.new({
+	ColorSequenceKeypoint.new(0, Color3.fromRGB(180,220,255)),
+	ColorSequenceKeypoint.new(0.5, Color3.fromRGB(80,120,220)),
+	ColorSequenceKeypoint.new(1, Color3.fromRGB(30,20,80))
+})
+pg.Rotation = 35
+local ps = Instance.new("UIStroke", planet)
+ps.Color, ps.Thickness = Color3.fromRGB(170,210,255), 2
+
+local ring = Instance.new("Frame", frame)
+ring.Size, ring.Position = UDim2.new(0,185,0,34), UDim2.new(0,-2,0,135)
+ring.BackgroundTransparency = 1
+ring.Rotation = -16
+Instance.new("UICorner", ring).CornerRadius = UDim.new(1,0)
+local rs = Instance.new("UIStroke", ring)
+rs.Color, rs.Thickness = Color3.fromRGB(200,225,255), 3
+
+local powered = Instance.new("TextLabel", frame)
+powered.Size, powered.Position, powered.BackgroundTransparency = UDim2.new(0,170,0,45), UDim2.new(0,5,0,255), 1
+powered.Text = "POWERED BY\nDILA HUB"
+powered.TextColor3, powered.Font, powered.TextSize = Color3.new(1,1,1), Enum.Font.GothamBold, 14
+
+-- JUDUL
+local title = Instance.new("TextLabel", frame)
+title.Size, title.Position, title.BackgroundTransparency = UDim2.new(0,360,0,55), UDim2.new(0,185,0,12), 1
+title.Text, title.TextColor3, title.Font, title.TextSize = "DILA HUB", Color3.new(1,1,1), Enum.Font.GothamBlack, 46
+
+local sub = Instance.new("TextLabel", frame)
+sub.Size, sub.Position, sub.BackgroundTransparency = UDim2.new(0,360,0,22), UDim2.new(0,185,0,66), 1
+sub.Text, sub.TextColor3, sub.Font, sub.TextSize = "-  I L L E G A L   S O C C E R  -", Color3.fromRGB(190,210,255), Enum.Font.GothamBold, 14
+
+local close = Instance.new("TextButton", frame)
+close.Size, close.Position = UDim2.new(0,38,0,38), UDim2.new(1,-50,0,12)
+close.BackgroundColor3, close.Text, close.TextColor3 = Color3.fromRGB(18,22,40), "✕", Color3.new(1,1,1)
+close.Font, close.TextSize = Enum.Font.GothamBold, 18
+Instance.new("UICorner", close).CornerRadius = UDim.new(1,0)
+local cs = Instance.new("UIStroke", close) cs.Color = Color3.fromRGB(160,190,240)
+close.MouseButton1Click:Connect(function() frame.Visible = not frame.Visible end)
+
+local footer = Instance.new("TextLabel", frame)
+footer.Size, footer.Position, footer.BackgroundTransparency = UDim2.new(1,0,0,24), UDim2.new(0,0,1,-30), 1
+footer.Text, footer.TextColor3, footer.Font, footer.TextSize = "✦  PLAY SMART  •  WIN EASILY  ✦", Color3.new(1,1,1), Enum.Font.GothamBold, 13
+
+-- TOGGLE KANAN, sama kayak foto
+local function makeToggle(icon, text, y, key)
+	local row = Instance.new("Frame", frame)
+	row.Size, row.Position, row.BackgroundColor3 = UDim2.new(0,350,0,42), UDim2.new(0,192,0,y), Color3.fromRGB(12,16,32)
+	row.BackgroundTransparency = 0.15
+	Instance.new("UICorner", row).CornerRadius = UDim.new(0,11)
+	local s = Instance.new("UIStroke", row) s.Color, s.Thickness = Color3.fromRGB(110,140,200), 1
+	local label = Instance.new("TextLabel", row)
+	label.Size, label.Position, label.BackgroundTransparency = UDim2.new(0,230,1,0), UDim2.new(0,14,0,0), 1
+	label.Text, label.TextColor3, label.Font, label.TextSize = icon.."   "..text, Color3.new(1,1,1), Enum.Font.GothamBold, 16
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	local btn = Instance.new("TextButton", row)
+	btn.Size, btn.Position, btn.BackgroundColor3 = UDim2.new(0,78,0,30), UDim2.new(1,-90,0.5,-15), Color3.fromRGB(42,48,72)
+	btn.Text, btn.TextColor3, btn.Font, btn.TextSize = "●  OFF", Color3.new(1,1,1), Enum.Font.GothamBold, 13
+	Instance.new("UICorner", btn).CornerRadius = UDim.new(1,0)
+	btn.MouseButton1Click:Connect(function()
+		F[key] = not F[key]
+		btn.Text = F[key] and "ON  ●" or "●  OFF"
+		btn.BackgroundColor3 = F[key] and Color3.fromRGB(0,170,255) or Color3.fromRGB(42,48,72)
+	end)
+end
+makeToggle("⚽","Auto Dribble",96,"Dribble")
+makeToggle("🥅","Auto Kiper",144,"Kiper")
+makeToggle("🛡️","Auto Tangkap",192,"Tangkap")
+makeToggle("🤸","Auto Salto",240,"Salto")
+makeToggle("⚡","Infinite Stamina",288,"Stamina")
+
+RunService.Heartbeat:Connect(function()
+	local c, hum, root = getChar()
+	if not hum or not root or hum.Health <= 0 then return end
+	local ball = getBall()
+
+	if F.Stamina then
+		if hum.WalkSpeed < 20 then hum.WalkSpeed = 20 end
+		for _,v in ipairs(player:GetDescendants()) do
+			if (v:IsA("NumberValue") or v:IsA("IntValue")) and v.Name:lower():find("stamina") then v.Value = 100 end
+		end
+		for _,v in ipairs(c:GetDescendants()) do
+			if (v:IsA("NumberValue") or v:IsA("IntValue")) and v.Name:lower():find("stamina") then v.Value = 100 end
+		end
+		for name in pairs(c:GetAttributes()) do if name:lower():find("stamina") then c:SetAttribute(name,100) end end
+		for name in pairs(player:GetAttributes()) do if name:lower():find("stamina") then player:SetAttribute(name,100) end end
+	end
+
+	if F.Salto and not saltoCD and hum:GetState() == Enum.HumanoidStateType.Jumping then
+		saltoCD = true
+		task.spawn(function()
+			for i=1,12 do
+				if root.Parent then root.CFrame = root.CFrame * CFrame.Angles(math.rad(-30),0,0) end
+				task.wait(0.03)
+			end
+			task.wait(0.5) saltoCD = false
+		end)
+	end
+
+	if not ball then return end
+	local dist = (ball.Position - root.Position).Magnitude
+	local vel = ball.AssemblyLinearVelocity
+
+	if F.Dribble and not catching then
+		if dist < 6 then
+			lastHadBall = tick()
+			hum.WalkSpeed = 24
+			ball.CFrame = CFrame.new(root.Position + root.CFrame.LookVector*2.5 + Vector3.new(0,-1,0))
+			ball.AssemblyLinearVelocity, ball.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
+			if not evadeCD then
+				for _,plr in ipairs(Players:GetPlayers()) do
+					local eRoot = plr ~= player and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+					if eRoot then
+						local eDist = (eRoot.Position - root.Position).Magnitude
+						local eVel, toUs = eRoot.AssemblyLinearVelocity, root.Position - eRoot.Position
+						if eDist < 9 and eVel.Magnitude > 18 and toUs.Magnitude > 0 and eVel.Unit:Dot(toUs.Unit) > 0.6 then
+							evadeCD = true
+							task.spawn(function()
+								local side = root.CFrame.RightVector
+								if side:Dot(toUs) > 0 then side = -side end
+								hum.Jump = true
+								root.AssemblyLinearVelocity = Vector3.new(side.X*45,18,side.Z*45)
+								task.wait(0.7) evadeCD = false
+							end)
+							break
+						end
+					end
+				end
+			end
+		elseif tick() - lastHadBall < 2 and dist < 30 then
+			hum.WalkSpeed = 28
+			hum:MoveTo(ball.Position)
+		end
+	end
+
+	if F.Kiper and not F.Tangkap and not catching then
+		hum:MoveTo(Vector3.new(ball.Position.X, root.Position.Y, ball.Position.Z))
+	end
+
+	if F.Tangkap and not catching and vel.Magnitude > 25 and dist < 60 then
+		local toMe = root.Position - ball.Position
+		if toMe.Magnitude > 0 and vel.Unit:Dot(toMe.Unit) > 0.5 then
+			local predicted = ball.Position + vel * 0.3
+			hum:MoveTo(Vector3.new(predicted.X, root.Position.Y, predicted.Z))
+			if dist < 14 then
+				catching = true
+				task.spawn(function()
+					hum.Jump = true
+					local dir = predicted - root.Position
+					root.AssemblyLinearVelocity = Vector3.new(dir.X*2,35,dir.Z*2)
+					task.wait(0.25)
+					local b = getBall()
+					if b and (b.Position - root.Position).Magnitude < 8 then
+						b.AssemblyLinearVelocity, b.AssemblyAngularVelocity = Vector3.zero, Vector3.zero
+						b.CFrame = CFrame.new(root.Position + root.CFrame.LookVector*2)
+					end
+					task.wait(0.6) catching = false
+				end)
+			end
+		end
+	end
+end)
+print("[DILA HUB] Tema galaxy loaded")
